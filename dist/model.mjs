@@ -7,6 +7,8 @@ export const weapons=[
  {name:'ดาบแห่งน้ำแข็ง',cost:400,power:150,range:85,color:'#95edff',effect:'ice'}
 ]
 export const FUEL=6
+// Player HP and damage per source.
+export const MAX_LIFE=200,DAMAGE={laser:80,swarm:60,esto:50}
 export const titans=[
  {name:'ไททันเสียง',cost:0,art:2,color:'#60f7ff',boss:1,swarm:25,power:100},
  {name:'ไททันกล้อง',cost:200,art:4,effect:'hammer',color:'#ffca54',boss:2,swarm:25,power:100},
@@ -35,7 +37,7 @@ export class Battle{
  this.armor=i>=5?Array(25*(i+1)).fill(150):null
  this.esto=null;this.estoT=i>=2?12:Infinity
  this.distance=0;this.aim=9;this.eyeBeam=0;this.evading=false
- this.rank=rank;Object.assign(this,{i,n:25*(i+1),hp:3+i,shield:3,life:3,player:1,enemy:1,hurt:0,gap:100,speed:80+i*5,runner:65+2*rank,score:0,cd:0,fx:0,slash:0,flash:0,paused:false,lost:false})}
+ this.rank=rank;Object.assign(this,{i,n:25*(i+1),hp:3+i,shield:3,life:MAX_LIFE,player:1,enemy:1,hurt:0,gap:100,speed:80+i*5,runner:65+2*rank,score:0,cd:0,fx:0,slash:0,flash:0,paused:false,lost:false})}
  // Flight: toggle on/off; fuel drains while airborne and refills on the ground.
  fly(){
   if(!this.active||!this.jetpack)return false
@@ -69,6 +71,7 @@ export class Battle{
  }
  // Esto: a lone fast runner from the enemy side. Hit it in range, fly over it, or summon a titan.
  get estoSpeed(){return 90+this.i*5}
+ harm(amount){this.life=Math.max(0,this.life-amount);this.hurt=.35;if(!this.life)this.lost=true}
  get targeting(){return this.air>0&&this.hp>0}
  damageBoss(){
   if(!this.hp)return
@@ -106,7 +109,7 @@ export class Battle{
    if(!prev||prev<this.aim+dt){
     this.eyeBeam=.48
     if(flying>0&&flying>=this.aim+dt)this.evading=true
-    if(!this.evading){this.hurt=.35;this.lost=--this.life===0}
+    if(!this.evading)this.harm(DAMAGE.laser)
    }
    this.aim+=16
   }
@@ -115,13 +118,13 @@ export class Battle{
  if(!this.lost){
   if(this.esto){
    if(flying>0&&this.esto.gap<40)this.esto=null
-   else if((this.esto.gap-=this.estoSpeed*this.enemy*dt)<=0){this.esto=null;this.hurt=.35;this.lost=--this.life===0}
+   else if((this.esto.gap-=this.estoSpeed*this.enemy*dt)<=0){this.esto=null;this.harm(DAMAGE.esto)}
   }else if((this.estoT-=dt)<=0){this.esto={gap:200};this.estoT=Math.max(6,12-this.i*.5)}
  }
  if(this.n&&!this.lost){
   this.gap=Math.min(200,this.gap+30*flying+(this.runner*this.player-this.speed*this.enemy)*.4*(dt-flying))
   while(this.gap<=0&&this.life){
-   this.life--;this.hurt=.35
+   this.harm(DAMAGE.swarm)
    if(this.life)this.gap+=45
    else{this.gap=0;this.lost=true}
   }
