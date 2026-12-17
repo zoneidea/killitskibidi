@@ -1,7 +1,7 @@
-import {Battle,levels,progress,award,weapons,purchase,unlocked,titans,pickTitan,enterStage,stageFrame,sceneLayout,hammerPose} from './model.mjs'
+import {FUEL,Battle,levels,progress,award,weapons,purchase,unlocked,titans,pickTitan,enterStage,stageFrame,sceneLayout,hammerPose} from './model.mjs?v=21'
 const $=id=>document.getElementById(id),cv=$('screen'),{context:g}=kontra.init(cv),bg=document.createElement('canvas')
 const layers=[.06,.14,.32,1.35].map(rate=>({rate,canvas:document.createElement('canvas')}))
-let transition=null
+let transition=null,heroLift=0,liftClock=0
 // One look per stage: sky stops, sun top/bottom, haze, ridge fill x3, ridge light x3, ground x6, ridge shape.
 const themes=[
  ['#140e30 #402051 #a13a65 #ff7654 #ffbe61','#ffe39a #ffb864','#ff957a','#ac4960 #76365b #452447','#e06059 #ac4054 #663052','#1a102d #ff9b54 #963849 #562342 #f36a48 #48203f','hill'],
@@ -18,7 +18,7 @@ const themes=[
  ['#000000 #120208 #320818 #6a0a1e #c8142a','#140a10 #ff2a3a','#ff3a4a','#2a0a14 #1a060e #0e0308','#a01428 #6a0e1e #3e0814','#060204 #ff2a3a #4a0a16 #22040c #ff8a6a #140208','spike']
 ].map(([sky,sun,haze,f,lit,gr,shape])=>({sky:sky.split(' '),sun:sun.split(' '),haze,f:f.split(' '),lit:lit.split(' '),gr:gr.split(' '),shape}))
 let W,H,ground,S,t=0,b=new Battle(0),home=true,idx=0,audio,mute=false,promptInstall
-const art=await Promise.all(['scout','swarm','titan','prism','solar','signal','microwave'].map(async n=>{let i=new Image;i.src=n+'.png';await i.decode();return i}))
+const art=await Promise.all(['scout','swarm','titan','prism','solar','signal','microwave','fan'].map(async n=>{let i=new Image;i.src=n+'.png?v=21';await i.decode();return i}))
 function resize(){
  const scale=Math.max(.7,Math.min(cv.clientWidth/510,cv.clientHeight/315))
  W=cv.width=bg.width=Math.round(cv.clientWidth/scale);H=cv.height=bg.height=Math.round(cv.clientHeight/scale)
@@ -149,6 +149,23 @@ function screenRay(x,y,target,ty,time){
  g.fillStyle='#fff';g.fillRect(x-4*S,y-4*S,8*S,8*S)
  g.restore()
 }
+// Fan titan: spiralling gust plus a crackling arc from its core.
+function windGust(x,y,target,ty,time){
+ g.save()
+ const fade=Math.min(1,time*6,(1.8-time)*4)
+ for(let i=0;i<40;i++){
+  const u=(time*1.2+i/40)%1,a=i*2.4+time*14,r=(4+u*26)*S
+  g.globalAlpha=fade*(1-u*.7);g.fillStyle=i%3?'#8ff3ff':'#fff6dc'
+  g.fillRect(x+(target-x)*u+Math.cos(a)*r,y+(ty-y)*u+Math.sin(a)*r,(2+u*4)*S,2*S)
+ }
+ g.globalAlpha=fade
+ for(const [c,w] of [['#8ff3ff',4*S],['#fff',1.5*S]]){
+  g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y)
+  for(let k=1;k<=8;k++){const u=k/8;g.lineTo(x+(target-x)*u,y+(ty-y)*u+(k<8?Math.sin(k*7+Math.floor(time*20))*12*S:0))}
+  g.stroke()
+ }
+ g.restore()
+}
 function fireBreath(x,y,target,ty,time){
  g.save()
  const fade=Math.min(1,time*7,(1.7-time)*4)
@@ -206,6 +223,8 @@ function render(){
   hammerStrike(titanX-48*S,Y-125*S,target,ty,elapsed)
  }else if(b.titan.effect==='fire'){
   if(elapsed<1.7)fireBreath(titanX-8*S,Y-110*S,target,ty,elapsed)
+ }else if(b.titan.effect==='wind'){
+  if(elapsed<1.8)windGust(titanX-28*S,Y-110*S,target,ty,elapsed)
  }else if(b.titan.effect==='redBeam'){
   if(elapsed<1.55){
    const sweep=Math.max(0,(elapsed-.75)/.8)
@@ -232,7 +251,8 @@ function render(){
   if(b.armor)bar(x,y-7*S,w,false,b.armor[i],150,'#5dbdff')
  }
  if(b.esto)esto(X-W*(.073+b.esto.gap*.0025),Y)
- const lift=Math.min(1,(3-b.air)*3,b.air*3)
+ heroLift=Math.max(0,Math.min(1,heroLift+(b.air?1:-1)*Math.max(0,t-liftClock)*3.3));liftClock=t
+ const lift=heroLift
  const heroY=Y-S*Math.max(b.evading?40:0,lift*(62+Math.sin(t*9)*2))
  const faceLeft=b.slash||b.targeting||b.shot>1.18
  if(b.jetpack){
@@ -253,6 +273,7 @@ function render(){
  }
  sprite(0,X,heroY,.84*S,b.hurt?3:b.slash?2:b.air?0:b.n?1:0,!!faceLeft,b.slash?Math.floor((.4-b.slash)*29):-1)
  bar(X,heroY-78*S,44*S,true,b.life,3)
+ if(b.jetpack)bar(X,heroY-86*S,44*S,true,b.fuel,FUEL,'#51faff')
  if(b.slash){
   const radius=Math.max(49*S,X-lead)
   g.strokeStyle=b.weapon.color;g.lineWidth=4;g.beginPath();g.arc(X,heroY-35*S,radius,2,4.4);g.stroke()
@@ -323,7 +344,7 @@ function shop(team=false){
    if(item.effect==='hammer')hammer(icon.getContext('2d'),16,36,.8,-.4)
    button.append(icon)
   }
-  const desc=team?(item.effect==='hammer'?'ค้อนทุบ · ':item.effect==='redBeam'?'แสงแดง · ':item.effect==='fire'?'พ่นไฟ · ':'')+'บอส −'+item.boss+' HP · ฝูง '+item.swarm+' ตัว<br>พลังเจาะเกราะ '+item.power:'พลัง '+item.power+' · ระยะ '+item.range+' ม.'
+  const desc=team?(item.effect==='hammer'?'ค้อนทุบ · ':item.effect==='redBeam'?'แสงแดง · ':item.effect==='fire'?'พ่นไฟ · ':item.effect==='wind'?'ลมไฟฟ้า · ':'')+'บอส −'+item.boss+' HP · ฝูง '+item.swarm+' ตัว<br>พลังเจาะเกราะ '+item.power:'พลัง '+item.power+' · ระยะ '+item.range+' ม.'
   button.insertAdjacentHTML('beforeend','<span style="color:'+item.color+'">'+item.name+'<small>'+desc+'</small></span><strong>'+(active?'ใช้อยู่':team&&id===3&&!owned?'ฟรีด่าน 6':owned?'เลือก':'ซื้อ '+item.cost+' เหรียญ')+'</strong>')
   button.onclick=()=>{
    if(!(team?pickTitan:purchase)(save,id))return
@@ -369,12 +390,12 @@ function hud(){
  if($('hud').innerHTML!==html)$('hud').innerHTML=html
  if(b.jetpack){
   const button=$('jet')
-  const text=b.air?'บิน '+Math.ceil(b.air)+' วิ':b.jetCD?'รอ '+Math.ceil(b.jetCD)+' วิ':'บิน'
+  const text=b.flying?'ลงจอด '+Math.ceil(b.fuel)+' วิ':b.fuel<1?'ชาร์จ…':'บิน '+Math.floor(b.fuel)+' วิ'
   if(button.textContent!==text)button.textContent=text
-  button.disabled=b.jetCD>0
+  button.disabled=!b.flying&&b.fuel<1
   button.classList.toggle('flying',b.air>0)
  }
- if(b.aim<=6||b.jetCD)b.gift=false
+ if(b.aim<=6||b.flying)b.gift=false
  const gift=b.gift
  $('status').classList.toggle('gift',gift)
  const attack=$('strike'),warn=b.warning&&!b.air
@@ -395,7 +416,7 @@ function dialog(title,copy,items){
 const close=['ปิด',()=>{}],again=['เล่นใหม่',start],back=['หน้าหลัก',()=>{select(idx);screen(true)}]
 function pause(){if(transition||home||!b.active||$('modal').open)return;dialog('พักเกม','<label>ความเร็วผู้วิ่ง <input id="speed" type="range" min="0" max="100" value="'+b.runner+'"></label><p>ความเร็วฝูงศัตรู '+b.speed+'%</p>',[['เล่นต่อ',()=>{}],again,back]);$('speed').oninput=()=>b.runner=+$('speed').value}
 $('modal').oncancel=ev=>{ev.preventDefault();if(!b.win&&!b.lost||home){$('modal').close();b.paused=false}}
-$('help').onclick=()=>dialog('วิธีเล่น','<p>กดโจมตีเมื่อเข้าระยะอาวุธ กดเร่งแยกฝั่งได้ 3 ระดับ โดนไล่ทันหรือถูกเลเซอร์จะเสีย 1 จาก 3 HP</p><p>เมื่อเห็นเส้นประแดง กดหลบภายใน 2 วินาที หรือเรียกไททันมารับเลเซอร์แทน</p><p>เลือกไททันได้ทีละตัวที่ร้านค้า ไททันกล้องโจมตีบอส 2 หน่วย ไททันทีวีโจมตีบอส 3 หน่วย ไททันไมโครเวฟพ่นไฟโจมตีบอส 5 หน่วย ทั้งคู่กวาดศัตรู 50 ตัว ด่าน 6 ไททันทุกตัวโจมตีเกราะ 50 ตัวแรก ไททันทีวีทำลายเกราะได้ในครั้งเดียว</p><p>เข้าด่าน 1 รับเจ็ตแพ็กฟรี กดบินหรือ J แล้วกด “ยิงบอส” หรือ Space ยิงได้ทุก 1.5 วินาที บอสเสียพลังครั้งละ 1 หน่วย บินได้ 3 วินาที ใช้ซ้ำทุก 10 วินาที</p><p>ตั้งแต่ด่าน 3 จะมีเอสโต ศัตรูบินเร็วมากที่โผล่มาเป็นระยะ ฟันเมื่อเข้าระยะ (+300) บินหลบ หรือเรียกไททันกำจัด ถ้าปล่อยให้ชนจะเสีย 1 HP</p><p>ชนะรับ 100 เหรียญ ซื้ออาวุธได้ที่หน้าหลัก</p><p>Space โจมตีหรือหลบ · T ไททัน · P พัก</p>',[close])
+$('help').onclick=()=>dialog('วิธีเล่น','<p>กดโจมตีเมื่อเข้าระยะอาวุธ กดเร่งแยกฝั่งได้ 3 ระดับ โดนไล่ทันหรือถูกเลเซอร์จะเสีย 1 จาก 3 HP</p><p>เมื่อเห็นเส้นประแดง กดหลบภายใน 2 วินาที หรือเรียกไททันมารับเลเซอร์แทน</p><p>เลือกไททันได้ทีละตัวที่ร้านค้า ไททันกล้องโจมตีบอส 2 หน่วย ไททันทีวีโจมตีบอส 3 หน่วย ไททันไมโครเวฟพ่นไฟโจมตีบอส 5 หน่วย ไททันพัดลมเป่าลมไฟฟ้าโจมตีบอส 4 หน่วยและกวาดศัตรู 75 ตัว ทั้งคู่กวาดศัตรู 50 ตัว ด่าน 6 ไททันทุกตัวโจมตีเกราะ 50 ตัวแรก ไททันทีวีทำลายเกราะได้ในครั้งเดียว</p><p>เข้าด่าน 1 รับเจ็ตแพ็กฟรี กดบินหรือ J แล้วกด “ยิงบอส” หรือ Space ยิงได้ทุก 1.5 วินาที บอสเสียพลังครั้งละ 1 หน่วย กดบินอีกครั้งเพื่อลงจอด พลังงานบินสูงสุด 6 วินาที (แถบสีฟ้าเหนือหัว) ชาร์จคืนเองตอนอยู่บนพื้น ระหว่างบินจะหลบฝูงศัตรู เลเซอร์ และเอสโตได้</p><p>ตั้งแต่ด่าน 3 จะมีเอสโต ศัตรูบินเร็วมากที่โผล่มาเป็นระยะ ฟันเมื่อเข้าระยะ (+300) บินหลบ หรือเรียกไททันกำจัด ถ้าปล่อยให้ชนจะเสีย 1 HP</p><p>ชนะรับ 100 เหรียญ ซื้ออาวุธได้ที่หน้าหลัก</p><p>Space โจมตีหรือหลบ · T ไททัน · P พัก</p>',[close])
 $('pause').onclick=pause;$('play').onclick=start
 $('sound').onclick=()=>{mute=!mute;$('waves').setAttribute('d',mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14');tone(650)}
 $('strike').onclick=()=>{if(b.warning&&!b.air?b.dodge():b.hit())tone(b.shot?950:290)};$('ult').onclick=()=>{if(b.summon())tone(155)}

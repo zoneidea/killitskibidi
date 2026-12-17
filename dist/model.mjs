@@ -6,11 +6,13 @@ export const weapons=[
  {name:'ดาบแห่งลาวา',cost:400,power:200,range:65,color:'#ff6524',effect:'lava'},
  {name:'ดาบแห่งน้ำแข็ง',cost:400,power:150,range:85,color:'#95edff',effect:'ice'}
 ]
+export const FUEL=6
 export const titans=[
  {name:'ไททันเสียง',cost:0,art:2,color:'#60f7ff',boss:1,swarm:25,power:100},
  {name:'ไททันกล้อง',cost:200,art:4,effect:'hammer',color:'#ffca54',boss:2,swarm:25,power:100},
  {name:'ไททันทีวี',cost:300,art:5,effect:'redBeam',color:'#ff2448',boss:3,swarm:50,power:150},
- {name:'ไททันไมโครเวฟ',cost:0,art:6,effect:'fire',color:'#ffaa24',boss:5,swarm:50,power:150}
+ {name:'ไททันไมโครเวฟ',cost:0,art:6,effect:'fire',color:'#ffaa24',boss:5,swarm:50,power:150},
+ {name:'ไททันพัดลม',cost:600,art:7,effect:'wind',color:'#8ff3ff',boss:4,swarm:75,power:200}
 ]
 function unlock(save,id,list,owned,slot){
  const item=list[id]
@@ -28,15 +30,18 @@ export const pickTitan=(save,id)=>id===3&&!save.allies.includes(3)?false:unlock(
 export class Battle{
  constructor(i,rank=0,equipped=0,jetpack=false,ally=0){
  this.titan=titans[ally]||titans[0]
- this.jetpack=jetpack;this.air=0;this.jetCD=0;this.shot=0;this.burst=0
+ this.jetpack=jetpack;this.air=0;this.fuel=FUEL;this.flying=false;this.shot=0;this.burst=0
  this.weapon=weapons[equipped]||weapons[0]
  this.armor=i>=5?Array(25*(i+1)).fill(150):null
  this.esto=null;this.estoT=i>=2?12:Infinity
  this.distance=0;this.aim=9;this.eyeBeam=0;this.evading=false
  this.rank=rank;Object.assign(this,{i,n:25*(i+1),hp:3+i,shield:3,life:3,player:1,enemy:1,hurt:0,gap:100,speed:80+i*5,runner:65+2*rank,score:0,cd:0,fx:0,slash:0,flash:0,paused:false,lost:false})}
+ // Flight: toggle on/off; fuel drains while airborne and refills on the ground.
  fly(){
-  if(!this.active||!this.jetpack||this.jetCD>0)return false
-  this.air=3;this.jetCD=10
+  if(!this.active||!this.jetpack)return false
+  if(this.flying){this.flying=false;this.air=0;return true}
+  if(this.fuel<1)return false
+  this.flying=true;this.air=this.fuel
   return true
  }
  boost(side){
@@ -91,7 +96,9 @@ export class Battle{
  const flying=Math.min(dt,this.air)
  this.distance+=this.runner*this.player*dt+75*flying
  let prev=this.fx
- for(let k of ['shot','burst','air','jetCD','cd','fx','slash','flash','hurt','eyeBeam'])this[k]=Math.max(0,this[k]-dt)
+ for(let k of ['shot','burst','air','cd','fx','slash','flash','hurt','eyeBeam'])this[k]=Math.max(0,this[k]-dt)
+ if(this.flying){this.fuel=this.air;if(!this.air)this.flying=false}
+ else this.fuel=Math.min(FUEL,this.fuel+.5*dt)
  if(this.hp&&prev>2.3&&this.fx<=2.3){this.shield--;this.flash=.26}
  if(this.hp){
   this.aim-=dt
