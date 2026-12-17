@@ -1,0 +1,113 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#160f2c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><title>Klii it skidibi</title>
+<style>
+@font-face{font-family:Arcade;src:url(pixel.woff2)}*{box-sizing:border-box}html{height:100%;background:#140e30}
+body{height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:linear-gradient(#140e30,#1a102d);color:#fff4d8;font-family:system-ui,sans-serif;user-select:none}main{width:100%;height:100%;position:relative;overflow:hidden;isolation:isolate;background:#241636}canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-1;image-rendering:pixelated}button{touch-action:manipulation;cursor:pointer;font:700 16px system-ui;color:inherit;background:#211633ed;border:2px solid #66456e;box-shadow:0 4px #10091d;border-radius:7px;min-height:44px;padding:6px 15px}button:hover,button:focus-visible{border-color:#ffd36c;filter:brightness(1.14)}button:active{translate:0 3px;box-shadow:none}button:disabled{opacity:.52;cursor:default}button svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+header{position:absolute;top:clamp(8px,2vh,18px);left:4%;right:4%;display:flex;gap:9px;align-items:center;z-index:2}header button{padding:9px 11px}#brand{margin-right:auto;display:flex;align-items:center;gap:11px;font:clamp(10px,1.2vw,15px) Arcade;letter-spacing:1px}#brand img{width:44px;height:44px;border-radius:8px;image-rendering:pixelated;border:2px solid #985379}
+#title{position:absolute;top:17%;width:100%;text-align:center;font:clamp(22px,min(7.5vw,10vh),102px)/1.26 Arcade;letter-spacing:-.07em;transform:skew(-7deg);color:#fff5cd;text-shadow:0 .075em #f09855,0 .15em #8e364a,.07em .19em #240f30,-.045em -.045em #240f30,.045em -.045em #240f30,-.06em .14em #240f30}#title span{display:block;font-size:.49em;letter-spacing:.38em;margin:.55em 0 0 .45em;color:#ffae54;text-shadow:0 .11em #9c3843,0 .21em #28102a}
+#menu{position:absolute;bottom:4%;width:min(92%,520px);left:50%;transform:translateX(-50%);text-align:center}.gold{background:linear-gradient(#ffdc73 0 10%,#ffae40 10% 88%,#ef732b 88%);color:#2c1429;border:3px solid #ffdd86;box-shadow:0 5px #a6462e,0 8px #190e25}#play{display:block;width:min(78%,325px);margin:0 auto 24px;min-height:60px;font:20px Arcade;letter-spacing:1px}#stages{display:flex;gap:9px;justify-content:center}#stages button{font:14px Arcade;flex:1;max-width:59px;padding:0;min-height:46px}#stages .on{background:#ffbb4a;color:#261531;border-color:#fff3ad;box-shadow:0 4px #a34b36}#level{font:12px/1.6 Arcade;margin:14px 0 0;text-shadow:1px 2px #150b25}
+[hidden]{display:none!important}#hud{position:absolute;top:14%;left:5%;width:90%;display:flex;justify-content:space-between;text-align:center;font:clamp(12px,2vw,19px) Arcade;color:#ffcc66}#hud small{display:block;color:#fff2d8;font:700 12px system-ui;letter-spacing:1px;margin-bottom:7px}#controls{position:absolute;bottom:4%;width:min(92%,670px);left:50%;transform:translateX(-50%);text-align:center}#actions{display:flex;gap:13px}#actions button{flex:1;min-height:55px}#ult{background:#653b99;border-color:#cc8cff}#status{font-weight:700;text-shadow:0 2px 3px #140721;margin:10px 0}dialog{background:#241935;border:2px solid #916187;color:#fff2da;border-radius:15px;width:min(91%,410px);padding:22px;text-align:center;box-shadow:0 9px #100920}dialog::backdrop{background:#0c091acc}dialog button{margin:6px}dialog p{line-height:1.6}dialog label{display:block;margin-bottom:10px}input{accent-color:#ffb953;max-width:55%;vertical-align:middle}h2{margin:0 0 14px;font-size:23px}
+#rank{font:10px Arcade;color:#fed484;letter-spacing:1px;margin-top:9px}#stages .done{border-color:#65f7ca}#stages button{position:relative}#stages .done:after{content:'✓';position:absolute;top:-10px;right:-5px;color:#142736;background:#65f7ca;font:bold 13px system-ui;width:18px;border-radius:50%}
+#actions .pace{font-size:14px;padding:4px;flex:.78;line-height:1.3}
+.pace span{display:block;font:bold 16px monospace}
+#enemy{color:#ff9d96;border-color:#c6606a}#player{color:#74f7ee;border-color:#379aa6}
+#actions .pace.fast{background:#49315d;box-shadow:inset 0 -3px currentColor}
+#shop{color:#ffce63;border-color:#ab7149;font-size:14px}
+#info .item{width:100%;margin:5px 0;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.item small{display:block;font-size:12px;color:#e2cdec}.item strong,#wallet{color:#ffd06d}
+#strike.alert{background:#f94964;color:white;border-color:#ffbbaa}
+#status.danger{color:#ffdf89;background:#671638;border-radius:6px}
+#fade{position:absolute;inset:0;z-index:5;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at center,#381c42,#100b20 75%);color:#fff1d9}
+#fade small{color:#77f9e8;font-size:clamp(15px,3vh,23px);font-weight:bold}
+#fade strong{display:block;font:clamp(15px,4.8vw,42px)/1.5 Arcade;color:#ffcb65;text-shadow:0 4px #a24042;margin:16px 0}
+#fade p{margin:5px 0;font-weight:bold;font-size:clamp(13px,2.3vh,18px)}
+#fade hr{width:66px;border:2px solid #fc7154;margin:0 auto 16px}
+header button{min-width:44px}
+#hud{top:max(14%,68px)}
+#actions button{min-width:0;padding:4px;line-height:1.25}
+#status{line-height:1.4}
+dialog{max-height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:700px){
+ header{gap:5px;left:3%;right:3%}header button{padding:6px}
+ #brand{font-size:10px;gap:6px}#brand img{width:36px;height:36px}
+ main:not(.playing) #brandtext{display:none}
+ #shop{padding:5px}
+ #play{font-size:17px;min-height:52px;margin-bottom:18px}
+ #stages{gap:6px}#stages button{font-size:12px;min-height:44px}
+ #level{font-size:clamp(8px,2.45vw,11px)}#rank{font-size:clamp(8px,2.2vw,10px);letter-spacing:0}
+ #hud{width:94%;left:3%}#hud small{font-size:10px;letter-spacing:0}
+ #actions{gap:8px}#actions button{font-size:14px}
+ #status{font-size:14px}dialog{padding:15px}
+}
+@media(orientation:portrait){
+ #title{top:21%;font-size:8.7vw}
+ #controls,#menu{bottom:clamp(16px,5%,70px)}
+ #hud{top:max(12%,68px)}
+}
+@media(max-width:540px) and (min-height:510px){
+ #actions{display:grid;grid-template-columns:1fr 1fr;gap:13px 10px}
+ #strike,#ult{grid-row:1;font-size:16px;min-height:clamp(50px,7vh,68px)}
+ #actions .pace{grid-row:2;min-height:46px}
+ .pace span{display:inline;margin-left:7px}
+ #controls{width:92%;bottom:3%}
+ #status{margin:6px 0 10px}
+}
+@media(min-width:701px) and (orientation:portrait){
+ #menu{width:min(85%,620px)}#play{min-height:72px}
+ #stages button{min-height:56px;max-width:72px}
+ #actions button{min-height:72px;font-size:18px}
+ #actions .pace{font-size:16px}#controls{width:min(92%,860px)}
+ #hud{font-size:20px}#hud small{font-size:14px}
+}
+@media(max-height:590px){
+ header{top:5px}#title{top:max(53px,14%);font-size:min(7vw,7vh)}
+ #hud{top:54px;font-size:12px}#hud small{margin-bottom:3px;font-size:10px}
+ #menu,#controls{bottom:10px}
+ #actions button{min-height:44px}#status{margin:2px 0;font-size:13px}
+ #play{min-height:44px;font-size:14px;margin-bottom:13px;width:200px}
+ #level,#rank{font-size:9px;margin-top:7px}
+ #stages button{font-size:11px;max-width:50px;min-height:44px}
+ dialog{padding:12px}dialog p{margin:7px 0;font-size:14px}
+}
+@media(max-height:490px) and (min-width:510px){
+ #menu{width:min(94%,620px);display:grid;grid-template-columns:30% 1fr;gap:6px 14px;align-items:center}
+ #play{margin:0;width:100%}#stages{gap:5px}
+ #rank{grid-column:1;grid-row:2;font-size:8px;letter-spacing:0}
+ #level{grid-column:2;grid-row:2}
+ #actions{gap:8px}#actions button{font-size:14px}
+}
+@media(max-height:490px) and (min-width:740px){
+ .playing #brand img{display:none}.playing #brandtext{font-size:9px;letter-spacing:0}
+ #hud{left:16%;width:57%;top:11px}
+}
+@media(max-width:370px){
+ #actions button{font-size:13px}#actions .pace{font-size:12px}
+ #hud{font-size:10px}#hud small{font-size:9px}
+ #info .item{font-size:14px;padding:8px}
+}
+#jet{border-color:#69edfc;color:#ddfbff;background:#15496b;font-weight:800}
+#jet.flying{background:#73f4ef;color:#122941;opacity:1}
+#status.gift{color:#76fff0}
+@media(max-width:540px) and (min-height:510px){
+ #actions.pilot{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:6px}
+ .pilot #strike,.pilot #jet,.pilot #ult{grid-row:1;grid-column:span 2;font-size:14px}
+ .pilot .pace{grid-column:span 3}
+}
+#info .item canvas{position:static;width:clamp(38px,11vw,58px);height:auto;flex:none;z-index:auto}
+#info .item span{flex:1}
+#info .item strong{text-align:right;font-size:13px;max-width:78px}
+#info .item:disabled{opacity:.78}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tabs button{margin:0;flex:1}
+.tabs [aria-pressed=true]{background:#ffbe56;border-color:#ffdb91;color:#261632}
+@media(max-width:440px){#info .item{padding:6px;gap:4px}#info .item small{font-size:11px}#info .item strong{max-width:62px}#actions #ult{font-size:13px}}
+#stages{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 7px}
+#stages button{width:100%;max-width:none}
+#stages button:disabled{opacity:.35}
+@media(max-height:490px) and (min-width:510px){#menu{grid-template-columns:25% 1fr}#stages{gap:6px}#stages button{min-height:36px}}
+</style>
+<main><canvas id="screen"></canvas><header><div id="brand"><img src="icon192.png" alt=""><span id="brandtext">KLII IT SKIDIBI</span></div><button id="shop">ร้านค้า</button><button id="install" aria-label="ติดตั้งเกม" title="ติดตั้งเกม"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button><button id="sound" aria-label="เสียง" title="เสียง"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="help" aria-label="วิธีเล่น"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 3m0 3v.1"/></svg></button><button id="pause" hidden aria-label="หยุดเกม"><svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></svg></button></header>
+<div id="title">KLII IT<span>SKIDIBI</span></div><section id="menu"><button id="play" class="gold">▶ PLAY</button><nav id="stages" aria-label="เลือกด่าน"></nav><div id="level"></div><div id="rank"></div></section>
+<div id="hud" hidden></div><section id="controls" hidden><div id="status"></div><div id="actions"><button class="pace" id="enemy">เร่งศัตรู<span>1×</span></button><button class="gold" id="strike">โจมตี</button><button hidden id="jet">บิน</button><button id="ult">เรียกไททัน</button><button class="pace" id="player">เร่งผู้เล่น<span>1×</span></button></div></section>
+<div hidden id="fade" role="status" aria-live="polite"></div><dialog id="modal"><h2 id="heading"></h2><div id="info"></div><div id="options"></div></dialog></main>
+<script src="kontra.min.js"></script><script type="module" src="game.mjs"></script></html>
