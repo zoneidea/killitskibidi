@@ -1,4 +1,4 @@
-import {FUEL,MAX_LIFE,DAMAGE,Battle,levels,progress,award,weapons,purchase,unlocked,titans,pickTitan,enterStage,stageFrame,sceneLayout,hammerPose} from './model.mjs?v=22'
+import {stageInfo,exportSave,importSave,FUEL,MAX_LIFE,DAMAGE,Battle,levels,progress,award,weapons,purchase,unlocked,titans,pickTitan,enterStage,stageFrame,sceneLayout,hammerPose} from './model.mjs?v=23'
 const $=id=>document.getElementById(id),cv=$('screen'),{context:g}=kontra.init(cv),bg=document.createElement('canvas')
 const layers=[.06,.14,.32,1.35].map(rate=>({rate,canvas:document.createElement('canvas')}))
 let transition=null,heroLift=0,liftClock=0
@@ -18,7 +18,7 @@ const themes=[
  ['#000000 #120208 #320818 #6a0a1e #c8142a','#140a10 #ff2a3a','#ff3a4a','#2a0a14 #1a060e #0e0308','#a01428 #6a0e1e #3e0814','#060204 #ff2a3a #4a0a16 #22040c #ff8a6a #140208','spike']
 ].map(([sky,sun,haze,f,lit,gr,shape])=>({sky:sky.split(' '),sun:sun.split(' '),haze,f:f.split(' '),lit:lit.split(' '),gr:gr.split(' '),shape}))
 let W,H,ground,S,t=0,b=new Battle(0),home=true,idx=0,audio,mute=false,promptInstall
-const art=await Promise.all(['scout','swarm','titan','prism','solar','signal','microwave','fan'].map(async n=>{let i=new Image;i.src=n+'.png?v=22';await i.decode();return i}))
+const art=await Promise.all(['scout','swarm','titan','prism','solar','signal','microwave','fan'].map(async n=>{let i=new Image;i.src=n+'.png?v=23';await i.decode();return i}))
 function resize(){
  const scale=Math.max(.7,Math.min(cv.clientWidth/510,cv.clientHeight/315))
  W=cv.width=bg.width=Math.round(cv.clientWidth/scale);H=cv.height=bg.height=Math.round(cv.clientHeight/scale)
@@ -32,7 +32,9 @@ function resize(){
  let r=519+idx*7919;function rand(){r=(r*16807)%2147483647;return r/2147483647}
  let c=bg.getContext('2d')
  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(~~x,~~y,Math.ceil(w),Math.ceil(h))}
- const th=themes[idx]
+ const shapes=['hill','mesa','spike','crystal','city'],base=themes[idx%12]
+ // Stages 13-50 reuse the 12 palettes with a different ridge shape per cycle.
+ const th=idx<12?base:{...base,shape:shapes[(shapes.indexOf(base.shape)+Math.floor(idx/12))%5]}
  let grad=c.createLinearGradient(0,0,0,ground);th.sky.forEach((v,i)=>grad.addColorStop(i/4,v))
  c.fillStyle=grad;c.fillRect(0,0,W,H)
  for(let i=0;i<W*.4;i++)box(rand()*W,rand()*ground*.74,rand()>.94?2:1,1,'#ffe7bf99')
@@ -360,9 +362,9 @@ function reward(){
  persist()
  return '<p>+100 เหรียญ · มี '+save.coins+' เหรียญ</p>'+(save.rank>before?'<p>เลเวล '+(save.rank+1)+' · วิ่งเร็วขึ้น 2%<br>ลดเวลาชาร์จไททัน 0.5 วินาที</p>':'')+(saved?'':'<p>อุปกรณ์นี้ไม่อนุญาตให้บันทึก</p>')
 }
-function select(i){if(!unlocked(save,i))return;idx=i;$('rank').textContent='LV '+(1+save.rank)+'  /  '+save.rank+' OF 12'+(save.best[i]?'  /  BEST '+save.best[i]:'');$('level').textContent=levels[i].toUpperCase()+' · '+(25*(i+1))+(i===5?' · ARMOR 150':i===0&&!save.jetpack?' · FREE JETPACK':'');Array.from($('stages').children).forEach((x,j)=>{x.disabled=!unlocked(save,j);x.classList.toggle('on',j===i);x.classList.toggle('done',!!save.best[j]);x.setAttribute('aria-pressed',String(j===i))});tone(450);resize()}
+function select(i){if(!unlocked(save,i))return;idx=i;$('rank').textContent='LV '+(1+save.rank)+'  /  '+save.rank+' OF '+levels.length+(save.best[i]?'  /  BEST '+save.best[i]:'');$('level').textContent=levels[i].toUpperCase()+' · '+stageInfo(i).n+(i>=5?' · ARMOR 150':i===0&&!save.jetpack?' · FREE JETPACK':'');Array.from($('stages').children).forEach((x,j)=>{x.disabled=!unlocked(save,j);x.classList.toggle('on',j===i);x.classList.toggle('done',!!save.best[j]);x.setAttribute('aria-pressed',String(j===i))});$('stages').children[i].scrollIntoView({block:'nearest'});tone(450);resize()}
 levels.forEach((l,i)=>{let x=document.createElement('button');x.textContent=String(i+1).padStart(2,'0');x.title=l;x.onclick=()=>select(i);$('stages').append(x)})
-function screen(menu){home=menu;document.querySelector("main").classList.toggle("playing",!menu);for(let id of ['title','menu','install','shop'])$(id).hidden=!menu;for(let id of ['hud','controls','pause'])$(id).hidden=menu;$('brandtext').textContent=home?'KLII IT SKIDIBI':'STAGE '+String(idx+1).padStart(2,'0');resize()}
+function screen(menu){home=menu;document.querySelector("main").classList.toggle("playing",!menu);for(let id of ['title','menu','install','shop','save'])$(id).hidden=!menu;for(let id of ['hud','controls','pause'])$(id).hidden=menu;$('brandtext').textContent=home?'KLII IT SKIDIBI':'STAGE '+String(idx+1).padStart(2,'0');resize()}
 function start(){
  if(!unlocked(save,idx))return
  const gift=enterStage(save,idx)
@@ -416,6 +418,16 @@ function dialog(title,copy,items){
 const close=['ปิด',()=>{}],again=['เล่นใหม่',start],back=['หน้าหลัก',()=>{select(idx);screen(true)}]
 function pause(){if(transition||home||!b.active||$('modal').open)return;dialog('พักเกม','<label>ความเร็วผู้วิ่ง <input id="speed" type="range" min="0" max="100" value="'+b.runner+'"></label><p>ความเร็วฝูงศัตรู '+b.speed+'%</p>',[['เล่นต่อ',()=>{}],again,back]);$('speed').oninput=()=>b.runner=+$('speed').value}
 $('modal').oncancel=ev=>{ev.preventDefault();if(!b.win&&!b.lost||home){$('modal').close();b.paused=false}}
+// First unlocked stage not yet cleared, else the last unlocked one.
+const defaultStage=()=>{const i=levels.findIndex((_,j)=>unlocked(save,j)&&!save.best[j]);return i>=0?i:Math.max(0,levels.findLastIndex((_,j)=>unlocked(save,j)))}
+function saveMenu(){
+ dialog('บันทึกเกม','<p>'+(saved?'เกมบันทึกอัตโนมัติในเครื่องนี้ทุกครั้งที่ผ่านด่านหรือซื้อของ':'เบราว์เซอร์นี้ไม่อนุญาตให้บันทึก ใช้รหัสเซฟเก็บความคืบหน้าแทน')+'</p><p>ผ่านแล้ว '+save.rank+' / '+levels.length+' ด่าน · '+save.coins+' เหรียญ</p><label>รหัสเซฟ<textarea id="code" rows="3" spellcheck="false"></textarea></label><p id="savemsg" role="status"></p>',[
+  ['คัดลอกรหัส',()=>{const c=exportSave(save);navigator.clipboard?.writeText(c).then(()=>dialog('บันทึกเกม','<p>คัดลอกรหัสเซฟแล้ว เก็บไว้วางตอนโหลด</p>',[close]),()=>{saveMenu();$('code').value=c;$('savemsg').textContent='คัดลอกไม่ได้ กดค้างที่รหัสแล้วคัดลอกเอง'})}],
+  ['โหลดรหัส',()=>{const next=importSave($('code').value);if(!next){saveMenu();$('savemsg').textContent='รหัสเซฟไม่ถูกต้อง';return}save=next;persist();select(defaultStage());dialog('บันทึกเกม','<p>โหลดเซฟแล้ว · ผ่าน '+save.rank+' ด่าน · '+save.coins+' เหรียญ</p>',[close])}],
+  close])
+ $('code').value=exportSave(save)
+}
+$('save').onclick=saveMenu
 $('help').onclick=()=>dialog('วิธีเล่น','<p>กดโจมตีเมื่อเข้าระยะอาวุธ กดเร่งแยกฝั่งได้ 3 ระดับ โดนไล่ทันหรือถูกเลเซอร์จะเสียเลือด ผู้เล่นมีเลือด 200 (โดนฝูงไล่ทัน −60, เลเซอร์ −80, เอสโต −50)</p><p>เมื่อเห็นเส้นประแดง กดหลบภายใน 2 วินาที หรือเรียกไททันมารับเลเซอร์แทน</p><p>เลือกไททันได้ทีละตัวที่ร้านค้า ไททันกล้องโจมตีบอส 2 หน่วย ไททันทีวีโจมตีบอส 3 หน่วย ไททันไมโครเวฟพ่นไฟโจมตีบอส 5 หน่วย ไททันพัดลมเป่าลมไฟฟ้าโจมตีบอส 4 หน่วยและกวาดศัตรู 75 ตัว ทั้งคู่กวาดศัตรู 50 ตัว ด่าน 6 ไททันทุกตัวโจมตีเกราะ 50 ตัวแรก ไททันทีวีทำลายเกราะได้ในครั้งเดียว</p><p>เข้าด่าน 1 รับเจ็ตแพ็กฟรี กดบินหรือ J แล้วกด “ยิงบอส” หรือ Space ยิงได้ทุก 1.5 วินาที บอสเสียพลังครั้งละ 1 หน่วย กดบินอีกครั้งเพื่อลงจอด พลังงานบินสูงสุด 6 วินาที (แถบสีฟ้าเหนือหัว) ชาร์จคืนเองตอนอยู่บนพื้น ระหว่างบินจะหลบฝูงศัตรู เลเซอร์ และเอสโตได้</p><p>ตั้งแต่ด่าน 3 จะมีเอสโต ศัตรูบินเร็วมากที่โผล่มาเป็นระยะ ฟันเมื่อเข้าระยะ (+300) บินหลบ หรือเรียกไททันกำจัด ถ้าปล่อยให้ชนจะเสีย 50 HP</p><p>ชนะรับ 100 เหรียญ ซื้ออาวุธได้ที่หน้าหลัก</p><p>Space โจมตีหรือหลบ · T ไททัน · P พัก</p>',[close])
 $('pause').onclick=pause;$('play').onclick=start
 $('sound').onclick=()=>{mute=!mute;$('waves').setAttribute('d',mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14');tone(650)}
@@ -435,7 +447,7 @@ if('ResizeObserver' in window){
  for(const id of ['screen','menu','title','hud','controls'])observer.observe($(id))
 }
 document.fonts.ready.then(scheduleResize)
-select(Math.min(save.best[5]?11:5,Math.max(0,save.best.indexOf(0))));screen(true)
+select(defaultStage());screen(true)
 function clearStage(){
  transition={stage:idx,elapsed:0,score:b.score,bonus:reward(),revealed:false}
  $('controls').style.visibility='hidden'
@@ -454,7 +466,7 @@ function advance(dt){
  if(phase==='title'&&!tr.revealed){
   tr.revealed=true
   const title=next===null?'MISSION CLEAR':levels[next].toUpperCase()
-  const label=next===null?'ผ่านด่านที่ 12':'ด่านที่ '+(next+1)+' / '+levels.length
+  const label=next===null?'ผ่านด่านที่ '+levels.length:'ด่านที่ '+(next+1)+' / '+levels.length
   fade.innerHTML='<div><small>'+label+'</small><strong>'+title+'</strong><hr><p>ผ่านด่าน '+(tr.stage+1)+' · '+tr.score+' คะแนน</p>'+tr.bonus+'</div>'
   if(next!==null){select(next);start()}
   else{b.fx=0;tone(900)}
@@ -463,7 +475,7 @@ function advance(dt){
  fade.hidden=true;fade.replaceChildren();$('controls').style.visibility=''
  document.querySelector('header').inert=false
  transition=null
- if(next===null)dialog(save.rank===12?'พิชิตครบ 12 ด่าน!':'ผ่านด่านสุดท้ายแล้ว','<p>'+tr.score+' คะแนน</p>'+tr.bonus,[again,back])
+ if(next===null)dialog(save.rank===levels.length?'พิชิตครบ '+levels.length+' ด่าน!':'ผ่านด่านสุดท้ายแล้ว','<p>'+tr.score+' คะแนน</p>'+tr.bonus,[again,back])
 }
 kontra.GameLoop({update(dt){
  if(b.paused||document.hidden)return

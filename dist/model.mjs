@@ -1,4 +1,10 @@
-export const levels=['Dust Outpost','Crater Gate','Ember Ridge','Solar Rift','Iron Caldera','Echo Siege','Frozen Signal','Neon Harbor','Storm Factory','Crystal Vault','Reactor Core','Final Eclipse']
+export const levels=['Dust Outpost','Crater Gate','Ember Ridge','Solar Rift','Iron Caldera','Echo Siege','Frozen Signal','Neon Harbor','Storm Factory','Crystal Vault','Reactor Core','Final Eclipse',
+ 'Ash Canyon','Void Gate','Nova Spire','Rust Harbor','Ghost Relay','Cobalt Deep','Thunder Mesa','Obsidian Ring','Plasma Falls','Scarlet Dunes','Silent Array','Hollow Moon','Iron Tempest','Solar Forge','Lunar Vault','Cinder Peak','Static Field','Quartz Maze','Echo Abyss','Magma Throne','Glacier Core','Neon Spire','Rift Canyon','Shadow Dock','Pulse Tower','Crimson Gate','Storm Crown','Titan Graveyard','Comet Trail','Sonic Ruins','Prism Citadel','Dark Signal','Meteor Bay','Zenith Wall','Phantom Works','Inferno Rift','Last Signal','Omega Throne']
+// Stages 13-50 grow slower than 1-12 so they stay winnable.
+export function stageInfo(i){
+ const late=Math.max(0,i-11)
+ return {n:late?300+10*late:25*(i+1),hp:late?14+Math.floor(late/2):3+i,speed:late?135+late*.5:80+i*5}
+}
 export const weapons=[
  {name:'มีดแสง',cost:0,power:50,range:35,color:'#ffefad'},
  {name:'ดาบพลาสมา',cost:100,power:100,range:50,color:'#41ffff'},
@@ -34,10 +40,11 @@ export class Battle{
  this.titan=titans[ally]||titans[0]
  this.jetpack=jetpack;this.air=0;this.fuel=FUEL;this.flying=false;this.shot=0;this.burst=0
  this.weapon=weapons[equipped]||weapons[0]
- this.armor=i>=5?Array(25*(i+1)).fill(150):null
+ const info=stageInfo(i)
+ this.armor=i>=5?Array(info.n).fill(150):null
  this.esto=null;this.estoT=i>=2?12:Infinity
  this.distance=0;this.aim=9;this.eyeBeam=0;this.evading=false
- this.rank=rank;Object.assign(this,{i,n:25*(i+1),hp:3+i,shield:3,life:MAX_LIFE,player:1,enemy:1,hurt:0,gap:100,speed:80+i*5,runner:65+2*rank,score:0,cd:0,fx:0,slash:0,flash:0,paused:false,lost:false})}
+ this.rank=rank;Object.assign(this,{i,n:info.n,hp:info.hp,shield:3,life:MAX_LIFE,player:1,enemy:1,hurt:0,gap:100,speed:info.speed,runner:65+2*rank,score:0,cd:0,fx:0,slash:0,flash:0,paused:false,lost:false})}
  // Flight: toggle on/off; fuel drains while airborne and refills on the ground.
  fly(){
   if(!this.active||!this.jetpack)return false
@@ -70,7 +77,7 @@ export class Battle{
   }
  }
  // Esto: a lone fast runner from the enemy side. Hit it in range, fly over it, or summon a titan.
- get estoSpeed(){return 90+this.i*5}
+ get estoSpeed(){return 90+Math.min(this.i,20)*5}
  harm(amount){this.life=Math.max(0,this.life-amount);this.hurt=.35;if(!this.life)this.lost=true}
  get targeting(){return this.air>0&&this.hp>0}
  damageBoss(){
@@ -180,4 +187,12 @@ export function hammerPose(elapsed){
  return {travel,lift:4*travel*(1-travel),angle:-.55-travel*(Math.PI*2-.55)}
 }
 
-export const unlocked=(save,i)=>Number.isInteger(i)&&i>=0&&i<levels.length&&(i<6||save.best[5]>0)
+export const unlocked=(save,i)=>Number.isInteger(i)&&i>=0&&i<levels.length&&(i<6||save.best[5]>0)&&(i<12||save.best[11]>0)
+// Portable save code so progress can move between browsers or devices.
+export const exportSave=save=>'KIS1:'+btoa(JSON.stringify(progress(save)))
+export function importSave(code){
+ try{
+  if(typeof code!=='string'||!code.trim().startsWith('KIS1:'))return null
+  return progress(JSON.parse(atob(code.trim().slice(5))))
+ }catch{return null}
+}

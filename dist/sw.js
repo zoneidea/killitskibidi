@@ -1,4 +1,4 @@
-const version='echo-siege-22',assets=['./','./index.html','./game.mjs','./model.mjs','./kontra.min.js','./pixel.woff2','./manifest.webmanifest','./icon192.png','./icon512.png','./swarm.png','./titan.png','./solar.png','./signal.png','./microwave.png','./fan.png','./prism.png','./scout.png']
+const version='echo-siege-23',assets=['./','./index.html','./game.mjs','./model.mjs','./kontra.min.js','./pixel.woff2','./manifest.webmanifest','./icon192.png','./icon512.png','./swarm.png','./titan.png','./solar.png','./signal.png','./microwave.png','./fan.png','./prism.png','./scout.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('echo-siege-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&assets.some(v=>new URL(v,self.registration.scope).href===e.request.url))e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})
