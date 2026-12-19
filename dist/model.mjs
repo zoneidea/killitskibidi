@@ -144,7 +144,7 @@ export function progress(raw){
  const owned=weapons.map((_,i)=>i).filter(i=>i===0||Array.isArray(raw?.owned)&&raw.owned.includes(i))
  const equipped=owned.includes(raw?.equipped)?raw.equipped:0
  const coins=Number.isSafeInteger(raw?.coins)&&raw.coins>=0?raw.coins:100+100*rank
- const jetpack=raw?.jetpack===true||best[0]>0
+ const jetpack=true
  const allies=titans.map((_,i)=>i).filter(i=>i===0||Array.isArray(raw?.allies)&&raw.allies.includes(i))
  if(best[5]&&!allies.includes(3))allies.push(3)
  const ally=allies.includes(raw?.ally)?raw.ally:0

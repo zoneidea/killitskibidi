@@ -1,4 +1,4 @@
-import {stageInfo,exportSave,importSave,FUEL,MAX_LIFE,DAMAGE,Battle,levels,progress,award,weapons,purchase,unlocked,titans,pickTitan,enterStage,stageFrame,sceneLayout,hammerPose} from './model.mjs?v=23'
+import {stageInfo,exportSave,importSave,FUEL,MAX_LIFE,DAMAGE,Battle,levels,progress,award,weapons,purchase,unlocked,titans,pickTitan,enterStage,stageFrame,sceneLayout,hammerPose} from './model.mjs?v=24'
 const $=id=>document.getElementById(id),cv=$('screen'),{context:g}=kontra.init(cv),bg=document.createElement('canvas')
 const layers=[.06,.14,.32,1.35].map(rate=>({rate,canvas:document.createElement('canvas')}))
 let transition=null,heroLift=0,liftClock=0
@@ -18,7 +18,7 @@ const themes=[
  ['#000000 #120208 #320818 #6a0a1e #c8142a','#140a10 #ff2a3a','#ff3a4a','#2a0a14 #1a060e #0e0308','#a01428 #6a0e1e #3e0814','#060204 #ff2a3a #4a0a16 #22040c #ff8a6a #140208','spike']
 ].map(([sky,sun,haze,f,lit,gr,shape])=>({sky:sky.split(' '),sun:sun.split(' '),haze,f:f.split(' '),lit:lit.split(' '),gr:gr.split(' '),shape}))
 let W,H,ground,S,t=0,b=new Battle(0),home=true,idx=0,audio,mute=false,promptInstall
-const art=await Promise.all(['scout','swarm','titan','prism','solar','signal','microwave','fan'].map(async n=>{let i=new Image;i.src=n+'.png?v=23';await i.decode();return i}))
+const art=await Promise.all(['scout','swarm','titan','prism','solar','signal','microwave','fan'].map(async n=>{let i=new Image;i.src=n+'.png?v=24';await i.decode();return i}))
 function resize(){
  const scale=Math.max(.7,Math.min(cv.clientWidth/510,cv.clientHeight/315))
  W=cv.width=bg.width=Math.round(cv.clientWidth/scale);H=cv.height=bg.height=Math.round(cv.clientHeight/scale)
@@ -428,7 +428,7 @@ function saveMenu(){
  $('code').value=exportSave(save)
 }
 $('save').onclick=saveMenu
-$('help').onclick=()=>dialog('วิธีเล่น','<p>กดโจมตีเมื่อเข้าระยะอาวุธ กดเร่งแยกฝั่งได้ 3 ระดับ โดนไล่ทันหรือถูกเลเซอร์จะเสียเลือด ผู้เล่นมีเลือด 200 (โดนฝูงไล่ทัน −60, เลเซอร์ −80, เอสโต −50)</p><p>เมื่อเห็นเส้นประแดง กดหลบภายใน 2 วินาที หรือเรียกไททันมารับเลเซอร์แทน</p><p>เลือกไททันได้ทีละตัวที่ร้านค้า ไททันกล้องโจมตีบอส 2 หน่วย ไททันทีวีโจมตีบอส 3 หน่วย ไททันไมโครเวฟพ่นไฟโจมตีบอส 5 หน่วย ไททันพัดลมเป่าลมไฟฟ้าโจมตีบอส 4 หน่วยและกวาดศัตรู 75 ตัว ทั้งคู่กวาดศัตรู 50 ตัว ด่าน 6 ไททันทุกตัวโจมตีเกราะ 50 ตัวแรก ไททันทีวีทำลายเกราะได้ในครั้งเดียว</p><p>เข้าด่าน 1 รับเจ็ตแพ็กฟรี กดบินหรือ J แล้วกด “ยิงบอส” หรือ Space ยิงได้ทุก 1.5 วินาที บอสเสียพลังครั้งละ 1 หน่วย กดบินอีกครั้งเพื่อลงจอด พลังงานบินสูงสุด 6 วินาที (แถบสีฟ้าเหนือหัว) ชาร์จคืนเองตอนอยู่บนพื้น ระหว่างบินจะหลบฝูงศัตรู เลเซอร์ และเอสโตได้</p><p>ตั้งแต่ด่าน 3 จะมีเอสโต ศัตรูบินเร็วมากที่โผล่มาเป็นระยะ ฟันเมื่อเข้าระยะ (+300) บินหลบ หรือเรียกไททันกำจัด ถ้าปล่อยให้ชนจะเสีย 50 HP</p><p>ชนะรับ 100 เหรียญ ซื้ออาวุธได้ที่หน้าหลัก</p><p>Space โจมตีหรือหลบ · T ไททัน · P พัก</p>',[close])
+$('help').onclick=()=>dialog('วิธีเล่น','<p>กดโจมตีเมื่อเข้าระยะอาวุธ กดเร่งแยกฝั่งได้ 3 ระดับ โดนไล่ทันหรือถูกเลเซอร์จะเสียเลือด ผู้เล่นมีเลือด 200 (โดนฝูงไล่ทัน −60, เลเซอร์ −80, เอสโต −50)</p><p>เมื่อเห็นเส้นประแดง กดหลบภายใน 2 วินาที หรือเรียกไททันมารับเลเซอร์แทน</p><p>เลือกไททันได้ทีละตัวที่ร้านค้า ไททันกล้องโจมตีบอส 2 หน่วย ไททันทีวีโจมตีบอส 3 หน่วย ไททันไมโครเวฟพ่นไฟโจมตีบอส 5 หน่วย ไททันพัดลมเป่าลมไฟฟ้าโจมตีบอส 4 หน่วยและกวาดศัตรู 75 ตัว ทั้งคู่กวาดศัตรู 50 ตัว ด่าน 6 ไททันทุกตัวโจมตีเกราะ 50 ตัวแรก ไททันทีวีทำลายเกราะได้ในครั้งเดียว</p><p>ทุกด่านมีเจ็ตแพ็ก กดบินหรือ J แล้วกด “ยิงบอส” หรือ Space ยิงได้ทุก 1.5 วินาที บอสเสียพลังครั้งละ 1 หน่วย กดบินอีกครั้งเพื่อลงจอด พลังงานบินสูงสุด 6 วินาที (แถบสีฟ้าเหนือหัว) ชาร์จคืนเองตอนอยู่บนพื้น ระหว่างบินจะหลบฝูงศัตรู เลเซอร์ และเอสโตได้</p><p>ตั้งแต่ด่าน 3 จะมีเอสโต ศัตรูบินเร็วมากที่โผล่มาเป็นระยะ ฟันเมื่อเข้าระยะ (+300) บินหลบ หรือเรียกไททันกำจัด ถ้าปล่อยให้ชนจะเสีย 50 HP</p><p>ชนะรับ 100 เหรียญ ซื้ออาวุธได้ที่หน้าหลัก</p><p>Space โจมตีหรือหลบ · T ไททัน · P พัก</p>',[close])
 $('pause').onclick=pause;$('play').onclick=start
 $('sound').onclick=()=>{mute=!mute;$('waves').setAttribute('d',mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14');tone(650)}
 $('strike').onclick=()=>{if(b.warning&&!b.air?b.dodge():b.hit())tone(b.shot?950:290)};$('ult').onclick=()=>{if(b.summon())tone(155)}
